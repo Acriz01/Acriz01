@@ -1,1 +1,1 @@
-![acriz01 GitHub Profile](./assets/profile.svg)
+![Acriz01 GitHub Profile](./assets/profile.svg)
