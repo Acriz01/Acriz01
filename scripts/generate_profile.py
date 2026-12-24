@@ -213,7 +213,7 @@ def build_sweeps(fill_ref: str) -> str:
 
 
 def build_concentric_rings(cx: int, cy: int, color: str, opacity: float, stroke_w: float) -> str:
-    """重現原名片右側的缺口同心圓環"""
+    """重現原名片右側的缺口同心圓環，並加上交錯旋轉動畫"""
     rings = []
     for i in range(10):
         r = 22 + i * 8
@@ -223,11 +223,18 @@ def build_concentric_rings(cx: int, cy: int, color: str, opacity: float, stroke_
         seg2 = circ * 0.34
         gap2 = max(8.0, circ - seg1 - gap1 - seg2)
         rot = (i * 37) % 360
+        direction = 1 if i % 2 == 0 else -1
+        end_rot = rot + direction * 360
+        dur = 8 + i * 2  # 內圈 8 秒轉一圈、外圈 26 秒，想更快或更慢改這行
         rings.append(
             f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{color}" '
             f'stroke-opacity="{opacity}" stroke-width="{stroke_w}" stroke-linecap="round" '
             f'stroke-dasharray="{seg1:.1f} {gap1:.1f} {seg2:.1f} {gap2:.1f}" '
-            f'transform="rotate({rot} {cx} {cy})" />'
+            f'transform="rotate({rot} {cx} {cy})">'
+            f'<animateTransform attributeName="transform" type="rotate" '
+            f'from="{rot} {cx} {cy}" to="{end_rot} {cx} {cy}" '
+            f'dur="{dur}s" repeatCount="indefinite" />'
+            f"</circle>"
         )
     return "".join(rings)
 
@@ -320,7 +327,7 @@ def build_svg(username: str, data: dict) -> str:
         first_parts = days[0]["date"].split("-")
         month_num = int(first_parts[1])
         day_num = int(first_parts[2])
-        if month_num != last_month and not (w_idx == 0 and day_num > 15):
+        if month_num != last_month and not (w_idx <= 1 and day_num > 15):
             lx = grid_x0 + w_idx * pitch_x
             if lx - last_label_x >= 40:
                 month_labels.append(
@@ -554,7 +561,7 @@ def build_svg(username: str, data: dict) -> str:
       <circle cx="730" cy="490" r="150" fill="#06B6D4" fill-opacity="0.22" />
     </g>
 
-    <!-- 頂部名片區：RGB 點陣流光 × 原版缺口同心環 × 液態玻璃外框 -->
+    <!-- 頂部名片區：RGB 點陣流光 × 旋轉缺口同心環 × 液態玻璃外框 -->
     <g transform="translate(28, 24)">
       <rect x="0" y="6" width="844" height="130" rx="22" fill="#000000" fill-opacity="0.48" filter="url(#cardShadow)" />
       <g clip-path="url(#bannerClip)">
@@ -565,7 +572,7 @@ def build_svg(username: str, data: dict) -> str:
         {build_sweeps("url(#sheenGrad)")}
         <!-- 主角：RGB 干涉點陣流光 -->
         <rect width="844" height="130" fill="url(#rgbDots)" mask="url(#waveMask)" opacity="0.95" />
-        <!-- 右側缺口同心環（常駐霧面玻璃線 + 隨流光點亮層） -->
+        <!-- 右側缺口同心環（常駐霧面玻璃線 + 隨流光點亮層，雙層同步交錯旋轉） -->
         <circle cx="702" cy="65" r="12" fill="{THEME['banner_core']}" fill-opacity="0.92" />
         <circle cx="702" cy="65" r="12" fill="url(#glassTopGloss)" />
         {build_concentric_rings(702, 65, "#FFFFFF", 0.16, 1.5)}
